@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FC 27 Ultimate Team — Twój tracker cen</title>
+  <script>
+    (function() {
+      const theme = localStorage.getItem("fc27_theme") || "dark";
+      if (theme === "light") document.documentElement.classList.add("light-theme");
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #060911;
+      --text: #eef2f7;
+      --text-muted: #8b97ab;
+      --card: rgba(18, 25, 40, 0.72);
+      --card-strong: rgba(14, 20, 33, 0.9);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(0, 230, 118, 0.45);
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --gold: #ffd54f;
+      --footer: #4d5a70;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --nav-bg: rgba(8, 12, 20, 0.55);
+      --icon-bg: rgba(0, 230, 118, 0.10);
+      --icon-border: rgba(0, 230, 118, 0.25);
+      --glow-green: rgba(0, 230, 118, 0.16);
+      --glow-blue: rgba(0, 176, 255, 0.14);
+      --glow-violet: rgba(156, 39, 176, 0.14);
+    }
+
+    .light-theme {
+      --bg: #f2f6fc;
+      --text: #111827;
+      --text-muted: #5b6b82;
+      --card: rgba(255, 255, 255, 0.86);
+      --card-strong: rgba(255, 255, 255, 0.96);
+      --border: rgba(17, 24, 39, 0.10);
+      --border-hover: rgba(0, 160, 90, 0.55);
+      --grid-line: rgba(17, 24, 39, 0.035);
+      --gold: #b78103;
+      --footer: #7b8aa0;
+      --shadow: 0 16px 40px rgba(35, 60, 100, 0.12);
+      --nav-bg: rgba(255, 255, 255, 0.78);
+      --icon-bg: rgba(0, 170, 95, 0.12);
+      --icon-border: rgba(0, 170, 95, 0.30);
+      --glow-green: rgba(0, 200, 120, 0.16);
+      --glow-blue: rgba(60, 140, 255, 0.12);
+      --glow-violet: rgba(140, 80, 220, 0.12);
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(circle at 15% 5%, var(--glow-green), transparent 42%),
+        radial-gradient(circle at 85% 15%, var(--glow-blue), transparent 42%),
+        radial-gradient(circle at 50% 110%, var(--glow-violet), transparent 48%);
+      background-size: 42px 42px, 42px 42px, auto, auto, auto;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.3s, color 0.3s;
+      overflow-x: hidden;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 200;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s, transform 0.2s, background 0.3s;
+    }
+    .theme-btn:hover { border-color: #00c862; transform: translateY(-2px); }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 36px;
+      padding-right: 130px;
+      border-bottom: 1px solid var(--border);
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      transition: background 0.3s;
+    }
+
+    .logo {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #00c862, #0088e6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-links { display: flex; gap: 22px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: color 0.2s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -5px;
+      width: 0%;
+      height: 2px;
+      background: linear-gradient(90deg, #00c862, #0088e6);
+      border-radius: 2px;
+      transition: width 0.25s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a:hover::after { width: 100%; }
+
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 70px 20px 40px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(0, 190, 110, 0.12);
+      border: 1px solid rgba(0, 180, 100, 0.35);
+      color: #00a85a;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      box-shadow: 0 0 25px rgba(0, 200, 120, 0.14);
+    }
+    .badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #00c862;
+      box-shadow: 0 0 8px #00c862;
+    }
+
+    h1 {
+      font-size: clamp(36px, 6vw, 60px);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -1.5px;
+      background: linear-gradient(95deg, #00b85c 0%, #008cff 55%, #8a4dff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 4px 18px rgba(0, 150, 100, 0.12));
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 17.5px;
+      line-height: 1.65;
+      margin-bottom: 38px;
+      max-width: 620px;
+    }
+
+    .cta-buttons {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cta, .cta-secondary, .cta-best {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 30px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.25s, filter 0.25s;
+    }
+    .cta::before, .cta-secondary::before, .cta-best::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.32) 50%, transparent 80%);
+      transform: translateX(-120%);
+      transition: transform 0.6s;
+    }
+    .cta:hover::before, .cta-secondary:hover::before, .cta-best:hover::before {
+      transform: translateX(120%);
+    }
+
+    .cta {
+      background: linear-gradient(90deg, #00d26a, #0099ff);
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(0, 190, 120, 0.28);
+      text-shadow: 0 1px 2px rgba(0, 60, 40, 0.25);
+    }
+    .cta:hover { transform: translateY(-3px); box-shadow: 0 16px 42px rgba(0, 190, 120, 0.40); }
+
+    .cta-secondary {
+      background: linear-gradient(90deg, #ff9500, #ff4433);
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(255, 90, 40, 0.28);
+      text-shadow: 0 1px 2px rgba(90, 20, 0, 0.25);
+    }
+    .cta-secondary:hover { transform: translateY(-3px); box-shadow: 0 16px 42px rgba(255, 90, 40, 0.40); }
+
+    .cta-best {
+      background: linear-gradient(90deg, #8e24aa, #e91e63);
+      color: #ffffff;
+      box-shadow: 0 10px 30px rgba(156, 39, 176, 0.28);
+      text-shadow: 0 1px 2px rgba(60, 0, 60, 0.25);
+    }
+    .cta-best:hover { transform: translateY(-3px); box-shadow: 0 16px 42px rgba(233, 30, 99, 0.40); }
+
+    .live-stats {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 46px;
+    }
+    .live-stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 26px;
+      min-width: 138px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, border-color 0.2s, background 0.3s;
+    }
+    .live-stat:hover { transform: translateY(-4px); border-color: var(--border-hover); }
+    .live-stat .val { font-size: 26px; font-weight: 900; color: var(--gold); }
+    .live-stat .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .section {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 44px 20px;
+      width: 100%;
+    }
+    .section h2 {
+      font-size: 23px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 28px;
+      letter-spacing: -0.3px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+    }
+    .feature {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+    }
+    .feature:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-hover);
+      box-shadow: 0 24px 60px rgba(0, 190, 110, 0.14);
+    }
+    .feature .icon {
+      font-size: 26px;
+      margin-bottom: 12px;
+      display: inline-flex;
+      width: 48px;
+      height: 48px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: var(--icon-bg);
+      border: 1px solid var(--icon-border);
+    }
+    .feature .title { font-size: 15px; font-weight: 800; margin-bottom: 7px; }
+    .feature .desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+    .top-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .mini-card {
+      background: linear-gradient(160deg, #3b3014 0%, #1c1708 55%, #2a230e 100%);
+      border: 1px solid #7a631d;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35), inset 0 0 30px rgba(255, 215, 0, 0.06);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+    .mini-card::before {
+      content: "";
+      position: absolute;
+      top: -60%;
+      left: -30%;
+      width: 160%;
+      height: 120%;
+      background: radial-gradient(circle, rgba(255, 215, 0, 0.22), transparent 60%);
+      pointer-events: none;
+    }
+    .mini-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.45), 0 0 30px rgba(255, 215, 0, 0.14);
+    }
+    .mini-card .m-rating { font-size: 30px; font-weight: 900; color: #ffd54f; position: relative; }
+    .mini-card .m-name { font-size: 15px; font-weight: 800; margin: 6px 0 10px; color: #fff; position: relative; }
+    .mini-card .m-price { font-size: 14px; font-weight: 800; color: #ffd54f; position: relative; }
+
+    footer {
+      text-align: center;
+      padding: 26px;
+      color: var(--footer);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      .navbar { padding: 14px 18px; padding-right: 110px; }
+      .nav-links { gap: 12px; }
+      .nav-links a { font-size: 12.5px; }
+      .cta, .cta-secondary, .cta-best { padding: 13px 20px; font-size: 14.5px; }
+      .hero { padding-top: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="theme-btn" id="themeToggle">☀️ Jasny</button>
+
+  <nav class="navbar">
+    <div class="logo">FC 27 TRACKER</div>
+    <div class="nav-links">
+      <a href="index.html">Baza kart</a>
+      <a href="squad.html">Squad Builder</a>
+      <a href="poradnik.html">Best of the Best</a>
+      <a href="#jak-to-dziala">Jak to działa</a>
+      <a href="#top-karty">Top karty</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="badge">FC 27 Ultimate Team</div>
+    <h1>Śledź ceny kart<br>w jednym miejscu</h1>
+    <p class="subtitle">
+      Prosty tracker najlepszych złotych kart FC 27. Wpisuj ceny, oznaczaj ulubione i filtruj według pozycji oraz oceny.
+    </p>
+
+    <div class="cta-buttons">
+      <a class="cta" href="index.html">Wejdź do bazy kart →</a>
+      <a class="cta-secondary" href="squad.html">Zbuduj swój skład →</a>
+      <a class="cta-best" href="poradnik.html">👑 Best of the Best →</a>
+    </div>
+
+    <div class="live-stats">
+      <div class="live-stat">
+        <div class="val" id="homeTotal">67</div>
+        <div class="lbl">Kart w bazie</div>
+      </div>
+      <div class="live-stat">
+        <div class="val" id="homeWithPrice">0</div>
+        <div class="lbl">Z wpisaną ceną</div>
+      </div>
+      <div class="live-stat">
+        <div class="val" id="homeFavs">0</div>
+        <div class="lbl">Ulubione</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="top-karty">
+    <h2>🔥 Top karty w Twojej bazie</h2>
+    <div class="top-cards" id="topCards"></div>
+  </section>
+
+  <section class="section" id="jak-to-dziala">
+    <h2>Jak to działa?</h2>
+    <div class="features">
+      <div class="feature">
+        <div class="icon">🪙</div>
+        <div class="title">Wpisuj własne ceny</div>
+        <div class="desc">Kliknij pole na karcie, wpisz aktualną cenę z rynku i naciśnij Enter. Ceny zapisują się w przeglądarce.</div>
+      </div>
+      <div class="feature">
+        <div class="icon">⭐</div>
+        <div class="title">Oznaczaj ulubione</div>
+        <div class="desc">Kliknij gwiazdkę na karcie, żeby dodać ją do ulubionych. Potem możesz pokazać tylko ulubione.</div>
+      </div>
+      <div class="feature">
+        <div class="icon">🎯</div>
+        <div class="title">Filtruj i sortuj</div>
+        <div class="desc">Szukaj po nazwisku, filtruj po pozycji i ocenie oraz sortuj od najtańszej do najdroższej.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>FC 27 Ultimate Team — projekt fanowski</footer>
+
+  <script>
+    const themeBtn = document.getElementById("themeToggle");
+    function updateThemeBtn() {
+      const isLight = document.documentElement.classList.contains("light-theme");
+      themeBtn.textContent = isLight ? "🌙 Ciemny" : "☀️ Jasny";
+    }
+    themeBtn.addEventListener("click", () => {
+      document.documentElement.classList.toggle("light-theme");
+      const isLight = document.documentElement.classList.contains("light-theme");
+      localStorage.setItem("fc27_theme", isLight ? "light" : "dark");
+      updateThemeBtn();
+    });
+    updateThemeBtn();
+
+    const PRICE_KEY = "fc27_prices";
+    const FAV_KEY = "fc27_favorites";
+
+    let savedPrices = {};
+    let savedFavs = [];
+    try {
+      savedPrices = JSON.parse(localStorage.getItem(PRICE_KEY)) || {};
+      savedFavs = JSON.parse(localStorage.getItem(FAV_KEY)) || [];
+    } catch (e) {}
+
+    const totalCards = 67;
+    const withPrice = Object.values(savedPrices).filter(p => p > 0).length;
+    const favCount = savedFavs.length;
+
+    document.getElementById("homeTotal").textContent = totalCards;
+    document.getElementById("homeWithPrice").textContent = withPrice;
+    document.getElementById("homeFavs").textContent = favCount;
+
+    const topThree = [
+      { name: "Erling Haaland", rating: 91 },
+      { name: "Kylian Mbappe", rating: 91 },
+      { name: "Alexia Putellas", rating: 91 }
+    ];
+
+    const topContainer = document.getElementById("topCards");
+    topContainer.innerHTML = topThree.map(c => {
+      const price = savedPrices[c.name];
+      const priceText = price && price > 0 ? price.toLocaleString("pl-PL") + " 🪙" : "brak ceny";
+      return `
+        <div class="mini-card">
+          <div class="m-rating">${c.rating}</div>
+          <div class="m-name">${c.name}</div>
+          <div class="m-price">${priceText}</div>
+        </div>
+      `;
+    }).join("");
+   fetch("./prices.json", { cache: "no-store" })
+  .then(r => (r.ok ? r.json() : null))
+  .then(data => {
+    if (!data || !data.prices) return;
+    let current = {};
+    try { current = JSON.parse(localStorage.getItem("fc27_prices")) || {}; } catch (e) {}
+    const merged = { ...current, ...data.prices };
+    localStorage.setItem("fc27_prices", JSON.stringify(merged));
+    if (typeof cards !== "undefined") {
+      cards.forEach(c => { if (merged[c.name] !== undefined) c.price = merged[c.name]; });
+    }
+    if (typeof savedPrices !== "undefined") savedPrices = merged;
+    if (typeof render === "function") render();
+    if (typeof renderPitch === "function") renderPitch();
+    if (typeof renderPlayers === "function") renderPlayers();
+  })
+  .catch(() => {});
+  </script>
+
+</body>
+</html>
