@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FC 27 — Squad Builder</title>
+  <script>
+    (function() {
+      const theme = localStorage.getItem("fc27_theme") || "dark";
+      if (theme === "light") document.documentElement.classList.add("light-theme");
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #060911;
+      --text: #eef2f7;
+      --text-muted: #8b97ab;
+      --panel: rgba(18, 25, 40, 0.76);
+      --panel-strong: rgba(14, 20, 33, 0.92);
+      --input-bg: #101624;
+      --input-border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(0, 230, 118, 0.45);
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --footer: #4d5a70;
+      --shadow: 0 16px 42px rgba(0, 0, 0, 0.42);
+      --glow-green: rgba(0, 230, 118, 0.15);
+      --glow-blue: rgba(0, 176, 255, 0.13);
+      --glow-violet: rgba(156, 39, 176, 0.12);
+      --accent: #00c862;
+      --gold: #ffd54f;
+      --pitch-top: #143b22;
+      --pitch-bottom: #0a2112;
+      --pitch-border: #1f4d2e;
+    }
+
+    .light-theme {
+      --bg: #f2f6fc;
+      --text: #111827;
+      --text-muted: #5b6b82;
+      --panel: rgba(255, 255, 255, 0.88);
+      --panel-strong: rgba(255, 255, 255, 0.97);
+      --input-bg: #ffffff;
+      --input-border: rgba(17, 24, 39, 0.11);
+      --border-hover: rgba(0, 160, 90, 0.55);
+      --grid-line: rgba(17, 24, 39, 0.035);
+      --footer: #7b8aa0;
+      --shadow: 0 16px 40px rgba(35, 60, 100, 0.12);
+      --glow-green: rgba(0, 200, 120, 0.16);
+      --glow-blue: rgba(60, 140, 255, 0.12);
+      --glow-violet: rgba(140, 80, 220, 0.12);
+      --accent: #00a855;
+      --gold: #b78103;
+      --pitch-top: #2e7d4a;
+      --pitch-bottom: #1b5730;
+      --pitch-border: #2b7042;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(circle at 15% 0%, var(--glow-green), transparent 42%),
+        radial-gradient(circle at 85% 100%, var(--glow-blue), transparent 42%),
+        radial-gradient(circle at 50% 50%, var(--glow-violet), transparent 55%);
+      background-size: 42px 42px, 42px 42px, auto, auto, auto;
+      color: var(--text);
+      padding: 30px 20px 60px;
+      min-height: 100vh;
+      transition: background-color 0.3s, color 0.3s;
+      overflow-x: hidden;
+    }
+
+    .theme-btn {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 200;
+      padding: 9px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--input-border);
+      background: var(--panel-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .theme-btn:hover { border-color: #00c862; transform: translateY(-2px); }
+
+    .back-link {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--input-border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      backdrop-filter: blur(14px);
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+      transition: border-color 0.2s, color 0.2s, transform 0.2s;
+    }
+    .back-link:hover { border-color: #00c862; color: var(--accent); transform: translateX(-3px); }
+
+    header { text-align: center; margin-bottom: 22px; }
+    header h1 {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      background: linear-gradient(95deg, #00c862, #008cff 55%, #8a4dff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 4px 18px rgba(0, 170, 110, 0.14));
+    }
+    header p { color: var(--text-muted); margin-top: 8px; font-size: 15px; }
+
+    .formation-selector {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 22px;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .formation-selector label { color: var(--text-muted); font-size: 14px; font-weight: 600; }
+    select {
+      padding: 11px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    select:focus { outline: none; border-color: #00c862; box-shadow: 0 0 0 3px rgba(0, 200, 98, 0.16); }
+
+    .summary { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+    .summary-card {
+      background: var(--panel);
+      border: 1px solid var(--input-border);
+      border-radius: 14px;
+      padding: 13px 24px;
+      text-align: center;
+      min-width: 142px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .summary-card:hover { transform: translateY(-3px); border-color: var(--border-hover); }
+    .summary-card .val { font-size: 23px; font-weight: 900; color: var(--gold); }
+    .summary-card .lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+    .summary-card.chem .val { color: var(--accent); }
+
+    .chem-bar-wrap {
+      max-width: 620px;
+      margin: 0 auto 26px;
+      background: var(--panel);
+      border: 1px solid var(--input-border);
+      border-radius: 14px;
+      padding: 14px 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+    .chem-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+      font-weight: 600;
+    }
+    .chem-bar-top strong { color: var(--accent); }
+    .chem-bar {
+      height: 10px;
+      background: rgba(128, 140, 160, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .chem-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00e676, #00b0ff);
+      border-radius: 999px;
+      transition: width 0.35s;
+      box-shadow: 0 0 12px rgba(0, 230, 118, 0.4);
+    }
+    .chem-label { margin-top: 9px; font-size: 12px; color: var(--text-muted); }
+
+    .pitch {
+      max-width: 980px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, var(--pitch-top) 0%, var(--pitch-bottom) 100%);
+      border: 2px solid var(--pitch-border);
+      border-radius: 22px;
+      padding: 26px 16px 26px 150px;
+      position: relative;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: background 0.3s;
+    }
+    .pitch::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    /* Kafelek menadżera po lewej (jak na screenie) */
+    .manager-box {
+      position: absolute;
+      left: 16px;
+      top: 26px;
+      width: 118px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      z-index: 4;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .manager-box:hover {
+      border-color: #00e676;
+      background: rgba(0, 230, 118, 0.12);
+      transform: translateY(-2px);
+    }
+    .manager-box .mgr-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #00e676;
+      background: rgba(0, 0, 0, 0.35);
+      margin-bottom: 6px;
+    }
+    .manager-box.has-manager .mgr-icon {
+      border-color: #ffd54f;
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.4), rgba(80,60,10,0.5));
+      color: #ffd54f;
+      font-weight: 900;
+      font-size: 16px;
+    }
+    .manager-box .mgr-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #eaf2ea;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .manager-box .mgr-meta {
+      font-size: 9px;
+      color: #c7d3c9;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .manager-box .mgr-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #c7d3c9;
+      margin-top: 4px;
+    }
+
+    .row { display: flex; justify-content: space-around; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+
+    .slot {
+      width: 148px;
+      min-height: 190px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 2px dashed rgba(255, 255, 255, 0.28);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      position: relative;
+    }
+    .slot:hover { border-color: #00e676; background: rgba(0, 230, 118, 0.12); transform: translateY(-2px); }
+
+    .slot.drag-over {
+      border-color: #ffd54f;
+      background: rgba(255, 213, 79, 0.16);
+      box-shadow: 0 0 22px rgba(255, 213, 79, 0.35);
+    }
+    .slot.dragging { opacity: 0.35; }
+
+    .slot .pos-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #d7e3da;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .slot .plus {
+      font-size: 26px;
+      color: #3a455a;
+      margin-top: 6px;
+    }
+
+    .slot-card {
+      position: relative;
+      width: 136px;
+      margin: -6px auto 0;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55))
+              drop-shadow(0 0 14px rgba(255, 205, 70, 0.2));
+      transition: transform 0.22s ease, filter 0.22s ease;
+      color: #2a1d00;
+      cursor: grab;
+    }
+    .slot-card:active { cursor: grabbing; }
+    .slot-card:hover {
+      transform: translateY(-5px) scale(1.03);
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.65))
+              drop-shadow(0 0 20px rgba(255, 210, 80, 0.4));
+    }
+    .slot-card.chem-boost {
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55))
+              drop-shadow(0 0 20px rgba(0, 230, 118, 0.55));
+    }
+    .slot-card.out-of-pos {
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.55))
+              drop-shadow(0 0 20px rgba(229, 57, 53, 0.75));
+    }
+
+    .slot-card .card-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .slot-card .card-inner {
+      position: relative;
+      z-index: 2;
+      padding: 13px 12px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+    }
+    .slot-card .sc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .slot-card .sc-rating {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      text-shadow: 0 1px 2px rgba(255,255,255,0.4);
+    }
+    .slot-card .sc-rating .num { font-size: 22px; font-weight: 900; color: #2a1d00; }
+    .slot-card .sc-rating .pos { font-size: 9px; font-weight: 900; margin-top: 2px; color: #2a1d00; }
+
+    .remove-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(229, 57, 53, 0.85);
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .slot-card .sc-photo {
+      width: 56px;
+      height: 56px;
+      margin: 2px auto 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.45), rgba(80,60,10,0.45));
+      border: 2px solid rgba(255, 248, 200, 0.65);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+    }
+    .slot-card .sc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slot-card .sc-photo .placeholder { font-size: 15px; font-weight: 900; color: #4a3608; }
+
+    .slot-card .sc-name {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #2a1d00;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(255,255,255,0.4);
+    }
+    .slot-card .sc-divider {
+      height: 1px;
+      margin: 5px 4px;
+      background: linear-gradient(90deg, transparent, rgba(42, 29, 0, 0.5), transparent);
+    }
+    .slot-card .sc-stats {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+    .slot-card .sc-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 7px;
+      font-weight: 800;
+      color: #2a1d00;
+      line-height: 1.15;
+    }
+    .slot-card .sc-stat .v { font-size: 9.5px; font-weight: 900; }
+
+    .slot-card .sc-meta {
+      margin-top: 4px;
+      font-size: 8px;
+      font-weight: 700;
+      color: #3a2a04;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slot-card .sc-chem {
+      margin-top: 3px;
+      font-size: 8px;
+      font-weight: 800;
+      color: #2a1d00;
+    }
+    .slot-card .sc-chem.bad {
+      color: #b71c1c;
+    }
+
+    .ooo-badge {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #c62828, #e53935);
+      color: #fff;
+      font-size: 8px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      z-index: 5;
+      box-shadow: 0 4px 12px rgba(229, 57, 53, 0.5);
+      white-space: nowrap;
+    }
+
+    .buttons-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+    .action-btn {
+      padding: 12px 24px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--input-border);
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, transform 0.15s, background 0.2s, color 0.2s;
+    }
+    .action-btn:hover { border-color: #00c862; transform: translateY(-2px); }
+    .reset-btn:hover { border-color: #e53935; color: #ff8a80; }
+
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: linear-gradient(90deg, #00e676, #00b0ff);
+      color: #061018;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0, 200, 98, 0.4);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.7);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--panel-strong);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--input-border);
+      border-radius: 18px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--input-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { font-size: 16px; color: var(--accent); }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+    .modal-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .player-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      gap: 12px;
+    }
+    .player-option:hover { border-color: #00c862; }
+    .player-option .po-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 215, 79, 0.35);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .player-option .po-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .player-option .po-avatar .placeholder { font-size: 13px; font-weight: 900; color: #ffd54f; }
+
+    .player-option .po-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .player-option .po-text { display: flex; flex-direction: column; min-width: 0; }
+    .player-option .po-name { font-weight: 700; font-size: 14px; }
+    .player-option .po-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .player-option .po-info { display: flex; gap: 8px; align-items: center; font-size: 13px; white-space: nowrap; }
+    .player-option .po-rating { color: var(--accent); font-weight: 800; }
+
+    @media (max-width: 860px) {
+      .pitch {
+        padding: 150px 12px 22px;
+      }
+      .manager-box {
+        left: 50%;
+        transform: translateX(-50%);
+        top: 12px;
+        width: 150px;
+      }
+    }
+    @media (max-width: 760px) {
+      .slot { width: 128px; min-height: 172px; }
+      .slot-card { width: 118px; }
+      .slot-card .sc-photo { width: 48px; height: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <a class="back-link" href="glowna.html">← Strona główna</a>
+  <button class="theme-btn" id="themeToggle">☀️ Jasny</button>
+
+  <header>
+    <h1>Squad Builder — FC 27</h1>
+    <p>Wybierz formację, menadżera i zawodników, przeciągaj ich i sprawdź zgranie (0–33)</p>
+  </header>
+
+  <div class="formation-selector">
+    <label for="formationSelect">Formacja:</label>
+    <select id="formationSelect">
+      <option value="433">4-3-3</option>
+      <option value="442">4-4-2</option>
+      <option value="4231">4-2-3-1 (Wide)</option>
+      <option value="4231N">4-2-3-1 (Wąska)</option>
+      <option value="4312">4-3-1-2</option>
+      <option value="41212">4-1-2-1-2 (Wąska)</option>
+      <option value="41212W">4-1-2-1-2 (Szeroka)</option>
+      <option value="4222">4-2-2-2</option>
+      <option value="4411">4-4-1-1</option>
+      <option value="4141">4-1-4-1</option>
+      <option value="4321">4-3-2-1</option>
+      <option value="451">4-5-1</option>
+      <option value="424">4-2-4</option>
+      <option value="4132">4-1-3-2</option>
+      <option value="4213">4-2-1-3</option>
+      <option value="352">3-5-2</option>
+      <option value="3412">3-4-1-2</option>
+      <option value="3142">3-1-4-2</option>
+      <option value="3421">3-4-2-1</option>
+      <option value="343">3-4-3</option>
+      <option value="5212">5-2-1-2</option>
+      <option value="523">5-2-3</option>
+      <option value="541">5-4-1</option>
+    </select>
+  </div>
+
+  <div class="summary">
+    <div class="summary-card"><div class="val" id="avgRating">0</div><div class="lbl">Średnia ocena</div></div>
+    <div class="summary-card"><div class="val" id="totalPrice">0</div><div class="lbl">Łączna cena</div></div>
+    <div class="summary-card"><div class="val" id="filledCount">0/11</div><div class="lbl">Wypełnione</div></div>
+    <div class="summary-card chem"><div class="val" id="chemScore">0</div><div class="lbl">Zgranie /33</div></div>
+  </div>
+
+  <div class="chem-bar-wrap">
+    <div class="chem-bar-top">
+      <span>Zgranie składu (FC 27)</span>
+      <strong id="chemText">0 / 33</strong>
+    </div>
+    <div class="chem-bar"><div class="chem-fill" id="chemFill"></div></div>
+    <div class="chem-label" id="chemLabel">Dodaj zawodników i menadżera, żeby zobaczyć zgranie</div>
+  </div>
+
+  <div class="pitch" id="pitch"></div>
+
+  <div class="buttons-row">
+    <button class="action-btn" id="copySquad">📋 Kopiuj skład jako tekst</button>
+    <button class="action-btn reset-btn" id="resetSquad">Wyczyść cały skład</button>
+  </div>
+
+  <div class="toast" id="toast">Skopiowano!</div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Wybierz zawodnika</h3>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const themeBtn = document.getElementById("themeToggle");
+    function updateThemeBtn() {
+      const isLight = document.documentElement.classList.contains("light-theme");
+      themeBtn.textContent = isLight ? "🌙 Ciemny" : "☀️ Jasny";
+    }
+    themeBtn.addEventListener("click", () => {
+      document.documentElement.classList.toggle("light-theme");
+      const isLight = document.documentElement.classList.contains("light-theme");
+      localStorage.setItem("fc27_theme", isLight ? "light" : "dark");
+      updateThemeBtn();
+    });
+    updateThemeBtn();
+
+    function normalizePosition(pos) {
+      if (["ATT","MID","DEF","GK"].includes(pos)) return pos;
+      if (["ST","CF","LW","RW","LF","RF"].includes(pos)) return "ATT";
+      if (["CM","CAM","CDM","LM","RM","LWB","RWB"].includes(pos)) return "MID";
+      if (["CB","LB","RB"].includes(pos)) return "DEF";
+      return "GK";
+    }
+
+    function cardSvgDefs() {
+      return `
+        <svg class="card-bg" viewBox="0 0 260 360" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldMainSB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7dd8a"/>
+              <stop offset="18%" stop-color="#e3bb54"/>
+              <stop offset="45%" stop-color="#b88b25"/>
+              <stop offset="72%" stop-color="#8a6416"/>
+              <stop offset="100%" stop-color="#513a07"/>
+            </linearGradient>
+            <linearGradient id="goldLightSB" x1="0" y1="0" x2="1" y2="0.4">
+              <stop offset="0%" stop-color="#fff6c9" stop-opacity="0.85"/>
+              <stop offset="50%" stop-color="#ffd65c" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#fff6c9" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="goldGlowSB" cx="50%" cy="18%" r="55%">
+              <stop offset="0%" stop-color="#fff3b0" stop-opacity="0.8"/>
+              <stop offset="60%" stop-color="#ffd54f" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+            <pattern id="diagLinesSB" width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#fff5cc" stroke-opacity="0.18" stroke-width="1"/>
+            </pattern>
+          </defs>
+
+          <path d="M18,58
+                   C60,28 100,14 130,14
+                   C160,14 200,28 242,58
+                   L242,292
+                   C242,318 228,334 204,338
+                   C178,342 156,348 130,362
+                   C104,348 82,342 56,338
+                   C32,334 18,318 18,292
+                   Z"
+                fill="url(#goldMainSB)"
+                stroke="rgba(255,246,200,0.9)"
+                stroke-width="2"/>
+
+          <path d="M28,64
+                   C66,38 100,25 130,25
+                   C160,25 194,38 232,64
+                   L232,288
+                   C232,310 220,324 198,328
+                   C174,332 154,338 130,352
+                   C106,338 86,332 62,328
+                   C40,324 28,310 28,288
+                   Z"
+                fill="none"
+                stroke="rgba(85,60,10,0.45)"
+                stroke-width="1.2"/>
+
+          <path d="M18,58
+                   C60,28 100,14 130,14
+                   C160,14 200,28 242,58
+                   L242,292
+                   C242,318 228,334 204,338
+                   C178,342 156,348 130,362
+                   C104,348 82,342 56,338
+                   C32,334 18,318 18,292
+                   Z"
+                fill="url(#diagLinesSB)"/>
+
+          <ellipse cx="130" cy="70" rx="120" ry="70" fill="url(#goldGlowSB)"/>
+          <path d="M18,210 L242,120 L242,170 L18,260 Z" fill="url(#goldLightSB)"/>
+          <rect x="18" y="280" width="224" height="14" fill="rgba(255,246,200,0.18)"/>
+        </svg>
+      `;
+    }
+
+    const REAL_STATS = {
+      "Kylian Mbappe": { PAC: 96, SHO: 91, PAS: 80, DRI: 92, DEF: 29, PHY: 76 },
+      "Harry Kane": { PAC: 62, SHO: 93, PAS: 84, DRI: 82, DEF: 49, PHY: 83 },
+      "Erling Haaland": { PAC: 87, SHO: 92, PAS: 71, DRI: 80, DEF: 47, PHY: 89 },
+      "Aitana Bonmati": { PAC: 80, SHO: 85, PAS: 88, DRI: 88, DEF: 75, PHY: 72 },
+      "Alexia Putellas": { PAC: 80, SHO: 90, PAS: 91, DRI: 92, DEF: 72, PHY: 75 },
+      "Rodri": { PAC: 62, SHO: 78, PAS: 86, DRI: 81, DEF: 85, PHY: 81 },
+      "Pedri": { PAC: 78, SHO: 75, PAS: 89, DRI: 91, DEF: 77, PHY: 75 },
+      "Khadija Shaw": { PAC: 79, SHO: 90, PAS: 71, DRI: 81, DEF: 42, PHY: 88 },
+      "Joan García": { PAC: 85, SHO: 85, PAS: 80, DRI: 88, DEF: 46, PHY: 84 },
+      "Lamine Yamal": { PAC: 86, SHO: 84, PAS: 87, DRI: 93, DEF: 38, PHY: 61 },
+      "Bruno Fernandes": { PAC: 67, SHO: 85, PAS: 92, DRI: 85, DEF: 68, PHY: 77 },
+      "Claudia Pina": { PAC: 91, SHO: 89, PAS: 84, DRI: 88, DEF: 45, PHY: 73 },
+      "Ewa Pajor": { PAC: 93, SHO: 91, PAS: 65, DRI: 89, DEF: 22, PHY: 72 },
+      "Caroline Graham Hansen": { PAC: 88, SHO: 87, PAS: 90, DRI: 90, DEF: 47, PHY: 76 },
+      "Khvicha Kvaratskhelia": { PAC: 86, SHO: 85, PAS: 84, DRI: 90, DEF: 59, PHY: 81 },
+      "Declan Rice": { PAC: 72, SHO: 75, PAS: 86, DRI: 81, DEF: 85, PHY: 84 },
+      "Temwa Chawinga": { PAC: 91, SHO: 83, PAS: 81, DRI: 88, DEF: 46, PHY: 84 },
+      "Nuno Mendes": { PAC: 94, SHO: 77, PAS: 80, DRI: 86, DEF: 84, PHY: 80 },
+      "Gabriel": { PAC: 64, SHO: 44, PAS: 64, DRI: 66, DEF: 88, PHY: 91 },
+      "Willian Pacho": { PAC: 80, SHO: 34, PAS: 63, DRI: 65, DEF: 90, PHY: 88 },
+      "Gianluigi Donnarumma": { PAC: 90, SHO: 83, PAS: 72, DRI: 90, DEF: 46, PHY: 88 },
+      "Achraf Hakimi": { PAC: 92, SHO: 79, PAS: 81, DRI: 82, DEF: 82, PHY: 81 },
+      "Jamal Musiala": { PAC: 81, SHO: 79, PAS: 83, DRI: 90, DEF: 62, PHY: 65 },
+      "Raphinha": { PAC: 91, SHO: 86, PAS: 85, DRI: 87, DEF: 54, PHY: 76 },
+      "Selma Bacha": { PAC: 88, SHO: 75, PAS: 83, DRI: 82, DEF: 81, PHY: 79 },
+      "Guro Reiten": { PAC: 86, SHO: 80, PAS: 85, DRI: 85, DEF: 79, PHY: 69 },
+      "Nico Williams": { PAC: 93, SHO: 77, PAS: 79, DRI: 86, DEF: 37, PHY: 67 },
+      "Ona Batlle": { PAC: 88, SHO: 62, PAS: 80, DRI: 82, DEF: 82, PHY: 72 },
+      "Alphonso Davies": { PAC: 93, SHO: 66, PAS: 78, DRI: 84, DEF: 74, PHY: 76 },
+      "Katoto": { PAC: 84, SHO: 84, PAS: 77, DRI: 82, DEF: 39, PHY: 75 },
+      "Isak": { PAC: 81, SHO: 87, PAS: 72, DRI: 83, DEF: 39, PHY: 72 },
+      "Alvarez": { PAC: 86, SHO: 86, PAS: 82, DRI: 87, DEF: 58, PHY: 77 },
+      "Heaps": { PAC: 76, SHO: 84, PAS: 86, DRI: 84, DEF: 64, PHY: 80 },
+      "Bruno Guimarães": { PAC: 59, SHO: 75, PAS: 85, DRI: 84, DEF: 80, PHY: 80 },
+      "Dimarco": { PAC: 81, SHO: 78, PAS: 85, DRI: 81, DEF: 80, PHY: 74 },
+      "Bastoni": { PAC: 74, SHO: 47, PAS: 76, DRI: 78, DEF: 86, PHY: 82 },
+      "McCabe": { PAC: 79, SHO: 81, PAS: 82, DRI: 83, DEF: 63, PHY: 81 },
+      "Diogo Costa": { PAC: 85, SHO: 84, PAS: 86, DRI: 84, DEF: 35, PHY: 84 },
+      "McTominay": { PAC: 80, SHO: 83, PAS: 77, DRI: 82, DEF: 80, PHY: 86 },
+      "Weir": { PAC: 80, SHO: 83, PAS: 84, DRI: 87, DEF: 69, PHY: 72 },
+      "Doué": { PAC: 83, SHO: 81, PAS: 79, DRI: 90, DEF: 55, PHY: 80 },
+      "Frenkie de Jong": { PAC: 77, SHO: 70, PAS: 85, DRI: 84, DEF: 77, PHY: 77 },
+      "Cherki": { PAC: 74, SHO: 79, PAS: 85, DRI: 91, DEF: 41, PHY: 67 },
+      "Caicedo": { PAC: 69, SHO: 68, PAS: 77, DRI: 81, DEF: 84, PHY: 82 },
+      "Fabián Ruiz": { PAC: 60, SHO: 77, PAS: 83, DRI: 82, DEF: 77, PHY: 73 },
+      "Stanway": { PAC: 82, SHO: 79, PAS: 80, DRI: 86, DEF: 78, PHY: 78 },
+      "Bremer": { PAC: 85, SHO: 52, PAS: 59, DRI: 68, DEF: 87, PHY: 85 },
+      "Pau Cubarsí": { PAC: 78, SHO: 44, PAS: 69, DRI: 77, DEF: 85, PHY: 81 },
+      "Carnesecchi": { PAC: 84, SHO: 85, PAS: 76, DRI: 87, DEF: 30, PHY: 86 },
+      "Kelly": { PAC: 89, SHO: 85, PAS: 85, DRI: 84, DEF: 43, PHY: 69 },
+      "Gyökeres": { PAC: 81, SHO: 87, PAS: 72, DRI: 78, DEF: 44, PHY: 87 },
+      "Ødegaard": { PAC: 65, SHO: 78, PAS: 88, DRI: 87, DEF: 66, PHY: 63 },
+      "Szoboszlai": { PAC: 82, SHO: 83, PAS: 86, DRI: 84, DEF: 74, PHY: 77 },
+      "Wirtz": { PAC: 77, SHO: 79, PAS: 86, DRI: 88, DEF: 54, PHY: 61 },
+      "Van Dijk": { PAC: 70, SHO: 60, PAS: 72, DRI: 70, DEF: 89, PHY: 85 },
+      "Oblak": { PAC: 85, SHO: 90, PAS: 79, DRI: 87, DEF: 46, PHY: 86 },
+      "Kimmich": { PAC: 71, SHO: 73, PAS: 90, DRI: 84, DEF: 81, PHY: 79 },
+      "Vinicius Junior": { PAC: 93, SHO: 85, PAS: 80, DRI: 91, DEF: 31, PHY: 71 },
+      "Ousmane Dembele": { PAC: 90, SHO: 89, PAS: 83, DRI: 93, DEF: 55, PHY: 70 },
+      "Michael Olise": { PAC: 83, SHO: 82, PAS: 92, DRI: 89, DEF: 47, PHY: 69 },
+      "Jude Bellingham": { PAC: 79, SHO: 86, PAS: 83, DRI: 88, DEF: 79, PHY: 85 },
+      "Lionel Messi": { PAC: 76, SHO: 87, PAS: 89, DRI: 90, DEF: 33, PHY: 63 },
+      "Vitinha": { PAC: 72, SHO: 81, PAS: 88, DRI: 91, DEF: 75, PHY: 70 },
+      "Marc Cucurella": { PAC: 75, SHO: 64, PAS: 79, DRI: 78, DEF: 84, PHY: 78 },
+      "Thibaut Courtois": { PAC: 87, SHO: 88, PAS: 76, DRI: 90, DEF: 46, PHY: 90 },
+      "Federico Valverde": { PAC: 90, SHO: 84, PAS: 83, DRI: 81, DEF: 81, PHY: 85 },
+    };
+
+    function fakeStats(card) {
+      if (REAL_STATS[card.name]) return REAL_STATS[card.name];
+      const r = card.rating;
+      const base = r * 1.02;
+      const k = card.name.split("").reduce((s, ch) => s + ch.charCodeAt(0), 0);
+      const jitter = (n) => Math.max(40, Math.min(99, Math.round(base + ((k >> n) % 9) - 4)));
+      if (card.position === "ATT") {
+        return { PAC: jitter(1), SHO: jitter(2), PAS: jitter(3), DRI: jitter(4), DEF: Math.max(35, r - 35), PHY: jitter(5) };
+      }
+      if (card.position === "MID") {
+        return { PAC: jitter(1), SHO: jitter(2), PAS: jitter(3), DRI: jitter(4), DEF: Math.max(45, r - 18), PHY: jitter(5) };
+      }
+      if (card.position === "DEF") {
+        return { PAC: jitter(1), SHO: Math.max(35, r - 40), PAS: jitter(2), DRI: Math.max(45, r - 18), DEF: jitter(3), PHY: jitter(4) };
+      }
+      return { PAC: Math.max(40, r - 22), SHO: Math.max(40, r - 30), PAS: jitter(1), DRI: Math.max(45, r - 22), DEF: Math.max(45, r - 20), PHY: jitter(2) };
+    }
+
+    const defaultCards = [
+      { name: "Alexia Putellas", rating: 91, position: "MID", club: "Barcelona", league: "Liga F", nation: "Hiszpania", eaId: 227203 },
+      { name: "Erling Haaland", rating: 91, position: "ATT", club: "Man City", league: "Premier League", nation: "Norwegia", eaId: 239085 },
+      { name: "Kylian Mbappe", rating: 91, position: "ATT", club: "Real Madryt", league: "LaLiga", nation: "Francja", eaId: 231747 },
+      { name: "Aitana Bonmati", rating: 90, position: "MID", club: "Barcelona", league: "Liga F", nation: "Hiszpania", eaId: 241667 },
+      { name: "Harry Kane", rating: 90, position: "ATT", club: "Bayern", league: "Bundesliga", nation: "Anglia", eaId: 202126 },
+      { name: "Jude Bellingham", rating: 90, position: "MID", club: "Real Madryt", league: "LaLiga", nation: "Anglia", eaId: 252371 },
+      { name: "Khadija Shaw", rating: 90, position: "ATT", club: "Man City", league: "WSL", nation: "Jamajka", eaId: 246219 },
+      { name: "Lamine Yamal", rating: 90, position: "ATT", club: "Barcelona", league: "LaLiga", nation: "Hiszpania", eaId: 277643 },
+      { name: "Michael Olise", rating: 90, position: "MID", club: "Bayern", league: "Bundesliga", nation: "Francja", eaId: 247827 },
+      { name: "Ousmane Dembele", rating: 90, position: "ATT", club: "PSG", league: "Ligue 1", nation: "Francja", eaId: 231443 },
+      { name: "Pedri", rating: 90, position: "MID", club: "Barcelona", league: "LaLiga", nation: "Hiszpania", eaId: 251854 },
+      { name: "Rodri", rating: 90, position: "MID", club: "Man City", league: "Premier League", nation: "Hiszpania", eaId: 231866 },
+      { name: "Thibaut Courtois", rating: 90, position: "GK", club: "Real Madryt", league: "LaLiga", nation: "Belgia", eaId: 192119 },
+      { name: "Vitinha", rating: 90, position: "MID", club: "PSG", league: "Ligue 1", nation: "Portugalia", eaId: 255253 },
+      { name: "Lionel Messi", rating: 89, position: "ATT", club: "Inter Miami", league: "MLS", nation: "Argentyna", eaId: 158023 },
+      { name: "Bruno Fernandes", rating: 89, position: "MID", club: "Man United", league: "Premier League", nation: "Portugalia", eaId: 212198 },
+      { name: "Caroline Graham Hansen", rating: 89, position: "ATT", club: "Barcelona", league: "Liga F", nation: "Norwegia", eaId: 227102 },
+      { name: "Claudia Pina", rating: 89, position: "ATT", club: "Barcelona", league: "Liga F", nation: "Hiszpania", eaId: 262531 },
+      { name: "Ewa Pajor", rating: 89, position: "ATT", club: "Barcelona", league: "Liga F", nation: "Polska", eaId: 241846 },
+      { name: "Gabriel", rating: 89, position: "DEF", club: "Arsenal", league: "Premier League", nation: "Brazylia", eaId: 232580 },
+      { name: "Gianluigi Donnarumma", rating: 89, position: "GK", club: "Man City", league: "Premier League", nation: "Włochy", eaId: 230621 },
+      { name: "Khvicha Kvaratskhelia", rating: 89, position: "ATT", club: "PSG", league: "Ligue 1", nation: "Gruzja", eaId: 247635 },
+      { name: "Nuno Mendes", rating: 89, position: "DEF", club: "PSG", league: "Ligue 1", nation: "Portugalia", eaId: 252145 },
+      { name: "Temwa Chawinga", rating: 89, position: "ATT", club: "Kansas City", league: "NWSL", nation: "Malawi", eaId: 278219 },
+      { name: "Vinicius Junior", rating: 89, position: "ATT", club: "Real Madryt", league: "LaLiga", nation: "Brazylia", eaId: 238794 },
+      { name: "Willian Pacho", rating: 89, position: "DEF", club: "PSG", league: "Ligue 1", nation: "Ekwador", eaId: 256196 },
+      { name: "Achraf Hakimi", rating: 89, position: "DEF", club: "PSG", league: "Ligue 1", nation: "Maroko", eaId: 235212 },
+      { name: "Declan Rice", rating: 88, position: "MID", club: "Arsenal", league: "Premier League", nation: "Anglia", eaId: 234378 },
+      { name: "Jan Oblak", rating: 88, position: "GK", club: "Atletico", league: "LaLiga", nation: "Słowenia", eaId: 200389 },
+      { name: "Virgil van Dijk", rating: 88, position: "DEF", club: "Liverpool", league: "Premier League", nation: "Holandia", eaId: 203376 },
+      { name: "Federico Valverde", rating: 88, position: "MID", club: "Real Madryt", league: "LaLiga", nation: "Urugwaj", eaId: 239053 },
+      { name: "Marc Cucurella", rating: 88, position: "DEF", club: "Real Madryt", league: "LaLiga", nation: "Hiszpania", eaId: 239231 },
+      { name: "Joshua Kimmich", rating: 88, position: "MID", club: "Bayern", league: "Bundesliga", nation: "Niemcy", eaId: 212622 },
+      { name: "Raphinha", rating: 88, position: "ATT", club: "Barcelona", league: "LaLiga", nation: "Brazylia", eaId: 233419 },
+      { name: "Jamal Musiala", rating: 87, position: "MID", club: "Bayern", league: "Bundesliga", nation: "Niemcy", eaId: 256790 },
+      { name: "Ona Batlle", rating: 87, position: "DEF", club: "Arsenal", league: "WSL", nation: "Hiszpania", eaId: 253436 },
+      { name: "Alphonso Davies", rating: 86, position: "DEF", club: "Bayern", league: "Bundesliga", nation: "Kanada", eaId: 234396 },
+      { name: "Selma Bacha", rating: 86, position: "DEF", club: "Lyon", league: "Ligue 1", nation: "Francja", eaId: 265674 },
+      { name: "Guro Reiten", rating: 86, position: "DEF", club: "Gotham FC", league: "NWSL", nation: "Norwegia", eaId: 227323 },
+      { name: "Nico Williams", rating: 86, position: "ATT", club: "Athletic", league: "LaLiga", nation: "Hiszpania", eaId: 256516 },
+      { name: "Lauren James", rating: 86, position: "ATT", club: "Chelsea", league: "WSL", nation: "Anglia", eaId: 265249 },
+      { name: "Katoto", rating: 86, position: "ST", club: "OL Lyonnes", league: "Arkema PL", nation: "Francja", eaId: 246272 },
+      { name: "Bastoni", rating: 86, position: "CB", club: "Inter", league: "Serie A", nation: "Włochy", eaId: 237383 },
+      { name: "Bruno Guimarães", rating: 86, position: "CM", club: "Arsenal", league: "Premier League", nation: "Brazylia", eaId: 247851 },
+      { name: "Isak", rating: 86, position: "ST", club: "Liverpool", league: "Premier League", nation: "Szwecja", eaId: 233731 },
+      { name: "Heaps", rating: 86, position: "CM", club: "Denver Summit FC", league: "NWSL", nation: "USA", eaId: 231432 },
+      { name: "Dimarco", rating: 86, position: "LB", club: "Inter", league: "Serie A", nation: "Włochy", eaId: 226268 },
+      { name: "Diogo Costa", rating: 86, position: "GK", club: "Porto", league: "Liga Portugal", nation: "Portugalia", eaId: 234577 },
+      { name: "Alvarez", rating: 86, position: "ST", club: "Atletico", league: "LaLiga", nation: "Argentyna", eaId: 246191 },
+      { name: "Joan García", rating: 86, position: "GK", club: "Barcelona", league: "LaLiga", nation: "Hiszpania", eaId: 259532 },
+      { name: "McCabe", rating: 86, position: "LB", club: "Chelsea", league: "WSL", nation: "Irlandia", eaId: 265239 },
+      { name: "McTominay", rating: 86, position: "CM", club: "Napoli", league: "Serie A", nation: "Szkocja", eaId: 237238 },
+      { name: "Bremer", rating: 86, position: "CB", club: "Juventus", league: "Serie A", nation: "Brazylia", eaId: 239580 },
+      { name: "Carnesecchi", rating: 86, position: "GK", club: "Atalanta", league: "Serie A", nation: "Włochy", eaId: 252154 },
+      { name: "Pau Cubarsí", rating: 86, position: "CB", club: "Barcelona", league: "LaLiga", nation: "Hiszpania", eaId: 278046 },
+      { name: "Fabián Ruiz", rating: 86, position: "CM", club: "PSG", league: "Ligue 1", nation: "Hiszpania", eaId: 226271 },
+      { name: "Cherki", rating: 86, position: "RW", club: "Man City", league: "Premier League", nation: "Francja", eaId: 251570 },
+      { name: "Caicedo", rating: 86, position: "CM", club: "Chelsea", league: "Premier League", nation: "Ekwador", eaId: 256079 },
+      { name: "Weir", rating: 86, position: "CAM", club: "Real Madryt", league: "Liga F", nation: "Szkocja", eaId: 245879 },
+      { name: "Doué", rating: 86, position: "RW", club: "PSG", league: "Ligue 1", nation: "Francja", eaId: 271421 },
+      { name: "Frenkie de Jong", rating: 86, position: "CM", club: "Barcelona", league: "LaLiga", nation: "Holandia", eaId: 228702 },
+      { name: "Stanway", rating: 86, position: "CDM", club: "Bayern", league: "Frauen-Bundesliga", nation: "Anglia", eaId: 243404 },
+      { name: "Kelly", rating: 86, position: "RM", club: "Man City", league: "WSL", nation: "Anglia", eaId: 257001 },
+      { name: "Szoboszlai", rating: 86, position: "CAM", club: "Liverpool", league: "Premier League", nation: "Węgry", eaId: 236772 },
+      { name: "Wirtz", rating: 86, position: "CAM", club: "Liverpool", league: "Premier League", nation: "Niemcy", eaId: 256630 },
+      { name: "Gyökeres", rating: 86, position: "ST", club: "Sporting", league: "Liga Portugal", nation: "Szwecja", eaId: 241651 },
+      { name: "Ødegaard", rating: 86, position: "CM", club: "Arsenal", league: "Premier League", nation: "Norwegia", eaId: 222665 },
+    ];
+
+    defaultCards.forEach(c => { c.position = normalizePosition(c.position); });
+
+    // Lista menadżerów (nacja + liga/klub — w FC daje +1 do zgrania pasującym zawodnikom)
+    const MANAGERS = [
+      { name: "Pep Guardiola", nation: "Hiszpania", league: "Premier League", club: "Man City" },
+      { name: "Carlo Ancelotti", nation: "Włochy", league: "LaLiga", club: "Real Madryt" },
+      { name: "Jürgen Klopp", nation: "Niemcy", league: "Premier League", club: "Liverpool" },
+      { name: "Mikel Arteta", nation: "Hiszpania", league: "Premier League", club: "Arsenal" },
+      { name: "Luis Enrique", nation: "Hiszpania", league: "Ligue 1", club: "PSG" },
+      { name: "Hansi Flick", nation: "Niemcy", league: "LaLiga", club: "Barcelona" },
+      { name: "Diego Simeone", nation: "Argentyna", league: "LaLiga", club: "Atletico" },
+      { name: "Simone Inzaghi", nation: "Włochy", league: "Serie A", club: "Inter" },
+      { name: "Massimiliano Allegri", nation: "Włochy", league: "Serie A", club: "Juventus" },
+      { name: "José Mourinho", nation: "Portugalia", league: "Liga Portugal", club: "Porto" },
+      { name: "Xabi Alonso", nation: "Hiszpania", league: "Bundesliga", club: "Bayern" },
+      { name: "Unai Emery", nation: "Hiszpania", league: "Premier League", club: "Man United" },
+    ];
+
+    const FORMATIONS = {
+      "433": [["ATT","ATT","ATT"],["MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "442": [["ATT","ATT"],["MID","MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4231": [["ATT"],["MID","MID","MID"],["MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4231N": [["ATT"],["MID","MID","MID"],["MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4312": [["ATT","ATT"],["MID"],["MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "41212": [["ATT","ATT"],["MID"],["MID","MID","MID"],["MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "41212W": [["ATT","ATT"],["MID","MID","MID"],["MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4222": [["ATT","ATT"],["MID","MID"],["MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4411": [["ATT"],["MID"],["MID","MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4141": [["ATT"],["MID","MID","MID","MID"],["MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4321": [["ATT"],["MID","MID"],["MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "451": [["ATT"],["MID","MID","MID","MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "424": [["ATT","ATT","ATT","ATT"],["MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4132": [["ATT","ATT"],["MID","MID","MID"],["MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "4213": [["ATT","ATT","ATT"],["MID"],["MID","MID"],["DEF","DEF","DEF","DEF"],["GK"]],
+      "352": [["ATT","ATT"],["MID","MID","MID","MID","MID"],["DEF","DEF","DEF"],["GK"]],
+      "3412": [["ATT","ATT"],["MID"],["MID","MID","MID","MID"],["DEF","DEF","DEF"],["GK"]],
+      "3142": [["ATT","ATT"],["MID","MID","MID","MID"],["MID"],["DEF","DEF","DEF"],["GK"]],
+      "3421": [["ATT"],["MID","MID"],["MID","MID","MID","MID"],["DEF","DEF","DEF"],["GK"]],
+      "343": [["ATT","ATT","ATT"],["MID","MID","MID","MID"],["DEF","DEF","DEF"],["GK"]],
+      "5212": [["ATT","ATT"],["MID"],["MID","MID"],["DEF","DEF","DEF","DEF","DEF"],["GK"]],
+      "523": [["ATT","ATT","ATT"],["MID","MID"],["DEF","DEF","DEF","DEF","DEF"],["GK"]],
+      "541": [["ATT"],["MID","MID","MID","MID"],["DEF","DEF","DEF","DEF","DEF"],["GK"]]
+    };
+
+    const PRICE_KEY = "fc27_prices";
+    const SQUAD_KEY = "fc27_squad_v3";
+    const MANAGER_KEY = "fc27_manager";
+
+    let savedPrices = {};
+    try { savedPrices = JSON.parse(localStorage.getItem(PRICE_KEY)) || {}; } catch (e) {}
+
+    let squadState = { formation: "433", players: {} };
+    try {
+      const raw = JSON.parse(localStorage.getItem(SQUAD_KEY));
+      if (raw && raw.players && raw.formation) squadState = raw;
+    } catch (e) {}
+
+    let selectedManager = null;
+    try {
+      const m = localStorage.getItem(MANAGER_KEY);
+      if (m) selectedManager = JSON.parse(m);
+    } catch (e) {}
+
+    const pitch = document.getElementById("pitch");
+    const modalOverlay = document.getElementById("modalOverlay");
+    const modalBody = document.getElementById("modalBody");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalClose = document.getElementById("modalClose");
+    const formationSelect = document.getElementById("formationSelect");
+    const copyBtn = document.getElementById("copySquad");
+    const toast = document.getElementById("toast");
+
+    formationSelect.value = squadState.formation;
+
+    let currentSlot = null;
+    let draggedSlotId = null;
+    let modalMode = "player"; // "player" | "manager"
+
+    function getInitials(name) {
+      const parts = name.split(" ").filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function photoHtml(card) {
+      const initials = getInitials(card.name);
+      const sources = card.eaId
+        ? [
+            `https://ratings-images-prod.pulse.ea.com/FC26/full/player-portraits/p${card.eaId}.png?padding=0.7`,
+            `https://ratings-images-prod.pulse.ea.com/FC25/full/player-portraits/p${card.eaId}.png?padding=0.7`
+          ]
+        : [];
+
+      if (!sources.length) return `<span class="placeholder">${initials}</span>`;
+
+      return `<img src="${sources[0]}" data-sources='${JSON.stringify(sources)}' data-idx="0" alt="${card.name}" onerror="tryNextPortrait(this)"><span class="placeholder" style="display:none;">${initials}</span>`;
+    }
+
+    function tryNextPortrait(img) {
+      let sources = [];
+      try { sources = JSON.parse(img.dataset.sources || "[]"); } catch (e) {}
+      let idx = parseInt(img.dataset.idx || "0") + 1;
+      if (idx < sources.length) {
+        img.dataset.idx = idx;
+        img.src = sources[idx];
+      } else {
+        img.style.display = "none";
+        if (img.nextElementSibling) img.nextElementSibling.style.display = "block";
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function getCardPrice(name) { return savedPrices[name] || 0; }
+    function saveSquad() { localStorage.setItem(SQUAD_KEY, JSON.stringify(squadState)); }
+    function saveManager() {
+      if (selectedManager) localStorage.setItem(MANAGER_KEY, JSON.stringify(selectedManager));
+      else localStorage.removeItem(MANAGER_KEY);
+    }
+
+    function getSlotsForFormation(form) {
+      const layout = FORMATIONS[form];
+      const slots = [];
+      layout.forEach((row, rowIdx) => {
+        row.forEach((pos, colIdx) => {
+          slots.push({ id: `r${rowIdx}_${colIdx}_${pos}`, pos });
+        });
+      });
+      return slots;
+    }
+
+    function getSlotPosition(slotId) {
+      const parts = slotId.split("_");
+      return parts[2] || "";
+    }
+
+    function calcChemistry() {
+      const entries = Object.entries(squadState.players).filter(([_, p]) => p);
+      if (entries.length === 0) return { total: 0, perPlayer: {}, outOfPos: {} };
+
+      const valid = [];
+      const outOfPos = {};
+
+      entries.forEach(([slotId, p]) => {
+        const slotPos = getSlotPosition(slotId);
+        if (slotPos === p.position) {
+          valid.push([slotId, p]);
+        } else {
+          outOfPos[slotId] = true;
+        }
+      });
+
+      const countBy = (key) => {
+        const map = {};
+        valid.forEach(([_, p]) => {
+          const val = p[key];
+          if (val) map[val] = (map[val] || 0) + 1;
+        });
+        return map;
+      };
+
+      const clubs = countBy("club");
+      const nations = countBy("nation");
+      const leagues = countBy("league");
+
+      const perPlayer = {};
+      let total = 0;
+
+      valid.forEach(([slotId, p]) => {
+        let pts = 0;
+
+        const c = clubs[p.club] || 0;
+        if (c >= 7) pts += 3;
+        else if (c >= 4) pts += 2;
+        else if (c >= 2) pts += 1;
+
+        const n = nations[p.nation] || 0;
+        if (n >= 8) pts += 3;
+        else if (n >= 5) pts += 2;
+        else if (n >= 2) pts += 1;
+
+        const l = leagues[p.league] || 0;
+        if (l >= 8) pts += 3;
+        else if (l >= 5) pts += 2;
+        else if (l >= 3) pts += 1;
+
+        // Bonus od menadżera (+1, jeśli zgadza się narodowość, liga lub klub)
+        if (selectedManager) {
+          const mgrMatch =
+            (selectedManager.nation && selectedManager.nation === p.nation) ||
+            (selectedManager.league && selectedManager.league === p.league) ||
+            (selectedManager.club && selectedManager.club === p.club);
+          if (mgrMatch) pts += 1;
+        }
+
+        if (pts > 3) pts = 3;
+        perPlayer[slotId] = pts;
+        total += pts;
+      });
+
+      entries.forEach(([slotId]) => {
+        if (outOfPos[slotId]) perPlayer[slotId] = 0;
+      });
+
+      return { total, perPlayer, outOfPos };
+    }
+
+    function updateSummary(chem) {
+      const players = Object.values(squadState.players).filter(Boolean);
+      const avg = players.length
+        ? (players.reduce((s, p) => s + p.rating, 0) / players.length).toFixed(1)
+        : 0;
+      const total = players.reduce((s, p) => s + getCardPrice(p.name), 0);
+
+      document.getElementById("avgRating").textContent = avg;
+      document.getElementById("totalPrice").textContent = total.toLocaleString("pl-PL");
+      document.getElementById("filledCount").textContent = `${players.length}/11`;
+      document.getElementById("chemScore").textContent = chem.total;
+
+      document.getElementById("chemText").textContent = `${chem.total} / 33`;
+      document.getElementById("chemFill").style.width = `${Math.min(100, (chem.total / 33) * 100)}%`;
+
+      const label = document.getElementById("chemLabel");
+      if (players.length === 0) {
+        label.textContent = "Dodaj zawodników i menadżera, żeby zobaczyć zgranie";
+      } else if (chem.total === 33) {
+        label.textContent = "Maksymalne zgranie! Skład idealnie dopasowany.";
+      } else if (chem.total >= 24) {
+        label.textContent = "Bardzo dobre zgranie — świetny skład.";
+      } else if (chem.total >= 15) {
+        label.textContent = "Dobre zgranie — można jeszcze poprawić.";
+      } else if (chem.total >= 6) {
+        label.textContent = "Średnie zgranie — spróbuj połączyć kluby, ligi i narodowości.";
+      } else {
+        label.textContent = "Niskie zgranie — dodaj zawodników z tych samych klubów, lig lub krajów.";
+      }
+    }
+
+    function renderManagerBox() {
+      if (selectedManager) {
+        return `
+          <div class="manager-box has-manager" id="managerBox" title="Kliknij, aby zmienić menadżera">
+            <div class="mgr-icon">${getInitials(selectedManager.name)}</div>
+            <div class="mgr-name">${selectedManager.name}</div>
+            <div class="mgr-meta">${selectedManager.nation} · ${selectedManager.league}</div>
+            <div class="mgr-title">Menadżer</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="manager-box" id="managerBox" title="Kliknij, aby wybrać menadżera">
+          <div class="mgr-icon">+</div>
+          <div class="mgr-title">Menadżer</div>
+        </div>
+      `;
+    }
+
+    function renderPitch() {
+      const chem = calcChemistry();
+      const layout = FORMATIONS[squadState.formation];
+
+      pitch.innerHTML = renderManagerBox() + layout.map((row, rowIdx) => `
+        <div class="row">
+          ${row.map((pos, colIdx) => {
+            const slotId = `r${rowIdx}_${colIdx}_${pos}`;
+            const player = squadState.players[slotId];
+            if (player) {
+              const price = getCardPrice(player.name);
+              const pts = chem.perPlayer[slotId] || 0;
+              const isOutOfPos = !!chem.outOfPos[slotId];
+              const st = fakeStats(player);
+
+              const chemText = isOutOfPos
+                ? "❌ poza pozycją"
+                : (pts > 0 ? `+${pts} zgrania` : "0 zgrania");
+
+              return `
+                <div class="slot filled" data-slot="${slotId}" data-pos="${pos}">
+                  <div class="slot-card ${isOutOfPos ? 'out-of-pos' : (pts > 0 ? 'chem-boost' : '')}" draggable="true" data-drag-slot="${slotId}">
+                    ${isOutOfPos ? `<div class="ooo-badge">POZA POZYCJĄ</div>` : ""}
+                    ${cardSvgDefs()}
+                    <div class="card-inner">
+                      <div class="sc-head">
+                        <div class="sc-rating">
+                          <span class="num">${player.rating}</span>
+                          <span class="pos">${player.position}</span>
+                        </div>
+                        <button class="remove-btn" data-remove="${slotId}">✕</button>
+                      </div>
+                      <div class="sc-photo">${photoHtml(player)}</div>
+                      <div class="sc-name">${player.name}</div>
+                      <div class="sc-divider"></div>
+                      <div class="sc-stats">
+                        <div class="sc-stat"><span class="v">${st.PAC}</span>PAC</div>
+                        <div class="sc-stat"><span class="v">${st.SHO}</span>SHO</div>
+                        <div class="sc-stat"><span class="v">${st.PAS}</span>PAS</div>
+                        <div class="sc-stat"><span class="v">${st.DRI}</span>DRI</div>
+                        <div class="sc-stat"><span class="v">${st.DEF}</span>DEF</div>
+                        <div class="sc-stat"><span class="v">${st.PHY}</span>PHY</div>
+                      </div>
+                      <div class="sc-meta">${player.nation} · ${player.club}</div>
+                      <div class="sc-chem ${isOutOfPos ? 'bad' : ''}">${chemText}${price > 0 ? ` · ${price.toLocaleString("pl-PL")} 🪙` : ""}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="slot" data-slot="${slotId}" data-pos="${pos}">
+                <div class="pos-label">${pos}</div>
+                <div class="plus">+</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `).join("");
+
+      const mgrBox = document.getElementById("managerBox");
+      if (mgrBox) {
+        mgrBox.addEventListener("click", openManagerModal);
+      }
+
+      document.querySelectorAll(".slot").forEach(el => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest(".remove-btn")) return;
+          if (e.target.closest(".slot-card")) return;
+          openModal(el.dataset.slot, el.dataset.pos);
+        });
+      });
+
+      document.querySelectorAll(".slot-card").forEach(cardEl => {
+        cardEl.addEventListener("click", (e) => {
+          if (e.target.closest(".remove-btn")) return;
+          const slot = cardEl.closest(".slot");
+          openModal(slot.dataset.slot, slot.dataset.pos);
+        });
+      });
+
+      document.querySelectorAll(".remove-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          delete squadState.players[btn.dataset.remove];
+          saveSquad();
+          renderPitch();
+        });
+      });
+
+      document.querySelectorAll(".slot-card").forEach(cardEl => {
+        cardEl.addEventListener("dragstart", (e) => {
+          draggedSlotId = cardEl.dataset.dragSlot;
+          cardEl.closest(".slot").classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          try { e.dataTransfer.setData("text/plain", draggedSlotId); } catch (err) {}
+        });
+
+        cardEl.addEventListener("dragend", () => {
+          cardEl.closest(".slot").classList.remove("dragging");
+          document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+          draggedSlotId = null;
+        });
+      });
+
+      document.querySelectorAll(".slot").forEach(slotEl => {
+        slotEl.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          slotEl.classList.add("drag-over");
+        });
+
+        slotEl.addEventListener("dragleave", () => {
+          slotEl.classList.remove("drag-over");
+        });
+
+        slotEl.addEventListener("drop", (e) => {
+          e.preventDefault();
+          slotEl.classList.remove("drag-over");
+
+          let srcId = draggedSlotId;
+          try {
+            if (!srcId) srcId = e.dataTransfer.getData("text/plain");
+          } catch (err) {}
+
+          const dstId = slotEl.dataset.slot;
+
+          if (!srcId || srcId === dstId) return;
+
+          const srcPlayer = squadState.players[srcId];
+          const dstPlayer = squadState.players[dstId];
+
+          if (srcPlayer) {
+            if (dstPlayer) {
+              squadState.players[srcId] = dstPlayer;
+              squadState.players[dstId] = srcPlayer;
+            } else {
+              squadState.players[dstId] = srcPlayer;
+              delete squadState.players[srcId];
+            }
+            saveSquad();
+            renderPitch();
+          }
+        });
+      });
+
+      updateSummary(chem);
+    }
+
+    function openModal(slotId, requiredPos) {
+      modalMode = "player";
+      currentSlot = slotId;
+      modalTitle.textContent = `Wybierz zawodnika (${requiredPos})`;
+
+      const usedNames = Object.values(squadState.players).filter(Boolean).map(p => p.name);
+      const available = defaultCards.filter(c =>
+        c.position === requiredPos && !usedNames.includes(c.name)
+      );
+
+      if (available.length === 0) {
+        modalBody.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">Brak dostępnych zawodników na tę pozycję.</div>';
+      } else {
+        modalBody.innerHTML = available.map(c => {
+          const price = getCardPrice(c.name);
+          return `
+            <div class="player-option" data-name="${c.name}">
+              <div class="po-left">
+                <div class="po-avatar">${photoHtml(c)}</div>
+                <div class="po-text">
+                  <span class="po-name">${c.name}</span>
+                  <span class="po-meta">${c.nation} · ${c.club} · ${c.league}</span>
+                </div>
+              </div>
+              <span class="po-info">
+                <span class="po-rating">${c.rating}</span>
+                <span style="color:var(--gold)">${price > 0 ? price.toLocaleString("pl-PL") + " 🪙" : "—"}</span>
+              </span>
+            </div>
+          `;
+        }).join("");
+
+        document.querySelectorAll(".player-option").forEach(opt => {
+          opt.addEventListener("click", () => {
+            const name = opt.dataset.name;
+            const player = defaultCards.find(c => c.name === name);
+            if (player) {
+              squadState.players[currentSlot] = player;
+              saveSquad();
+              renderPitch();
+              closeModal();
+            }
+          });
+        });
+      }
+
+      modalOverlay.classList.add("open");
+    }
+
+    function openManagerModal() {
+      modalMode = "manager";
+      currentSlot = null;
+      modalTitle.textContent = "Wybierz menadżera";
+
+      modalBody.innerHTML = `
+        <div class="player-option" data-mgr-clear="1">
+          <div class="po-left">
+            <div class="po-avatar" style="color:#ffd54f;font-size:18px;font-weight:900;">✕</div>
+            <div class="po-text">
+              <span class="po-name">Usuń menadżera</span>
+              <span class="po-meta">Brak bonusu od menadżera</span>
+            </div>
+          </div>
+          <span class="po-info"><span style="color:var(--text-muted);font-size:12px;">—</span></span>
+        </div>
+      ` + MANAGERS.map(m => `
+        <div class="player-option" data-mgr-name="${m.name}">
+          <div class="po-left">
+            <div class="po-avatar"><span class="placeholder">${getInitials(m.name)}</span></div>
+            <div class="po-text">
+              <span class="po-name">${m.name}</span>
+              <span class="po-meta">${m.nation} · ${m.league} · ${m.club}</span>
+            </div>
+          </div>
+          <span class="po-info"><span style="color:var(--gold);font-size:12px;">+1 zgrania</span></span>
+        </div>
+      `).join("");
+
+      const clearOpt = modalBody.querySelector('[data-mgr-clear="1"]');
+      if (clearOpt) {
+        clearOpt.addEventListener("click", () => {
+          selectedManager = null;
+          saveManager();
+          renderPitch();
+          closeModal();
+        });
+      }
+
+      modalBody.querySelectorAll("[data-mgr-name]").forEach(opt => {
+        opt.addEventListener("click", () => {
+          const name = opt.dataset.mgrName;
+          const mgr = MANAGERS.find(m => m.name === name);
+          if (mgr) {
+            selectedManager = mgr;
+            saveManager();
+            renderPitch();
+            closeModal();
+          }
+        });
+      });
+
+      modalOverlay.classList.add("open");
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove("open");
+      currentSlot = null;
+    }
+
+    formationSelect.addEventListener("change", () => {
+      const newForm = formationSelect.value;
+      const oldPlayers = Object.values(squadState.players).filter(Boolean);
+      const newSlots = getSlotsForFormation(newForm);
+      const newPlayers = {};
+      const used = new Set();
+
+      newSlots.forEach(slot => {
+        const match = oldPlayers.find(p => !used.has(p.name) && p.position === slot.pos);
+        if (match) {
+          newPlayers[slot.id] = match;
+          used.add(match.name);
+        }
+      });
+
+      squadState.formation = newForm;
+      squadState.players = newPlayers;
+      saveSquad();
+      renderPitch();
+    });
+
+    modalClose.addEventListener("click", closeModal);
+    modalOverlay.addEventListener("click", (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    document.getElementById("resetSquad").addEventListener("click", () => {
+      if (confirm("Wyczyścić cały skład?")) {
+        squadState.players = {};
+        saveSquad();
+        renderPitch();
+      }
+    });
+
+    copyBtn.addEventListener("click", () => {
+      const chem = calcChemistry();
+      const players = Object.values(squadState.players).filter(Boolean);
+      if (players.length === 0) {
+        showToast("Najpierw dodaj zawodników do składu!");
+        return;
+      }
+
+      const avg = players.length
+        ? (players.reduce((s, p) => s + p.rating, 0) / players.length).toFixed(1)
+        : "0";
+
+      const fLabel = formationSelect.options[formationSelect.selectedIndex].text;
+
+      const lines = [];
+      lines.push(`⚽ FC 27 Squad Builder — formacja ${fLabel}`);
+      if (selectedManager) {
+        lines.push(`Menadżer: ${selectedManager.name} (${selectedManager.nation} · ${selectedManager.league})`);
+      }
+      lines.push(`Średnia ocena: ${avg} | Zgranie: ${chem.total}/33`);
+      lines.push("");
+
+      const layout = FORMATIONS[squadState.formation];
+      const groups = { ATT: [], MID: [], DEF: [], GK: [] };
+      layout.forEach((row, rowIdx) => {
+        row.forEach((pos, colIdx) => {
+          const slotId = `r${rowIdx}_${colIdx}_${pos}`;
+          const p = squadState.players[slotId];
+          if (p) {
+            const ooo = chem.outOfPos[slotId] ? " [poza pozycją]" : "";
+            groups[pos].push(`${p.name} (${p.rating})${ooo}`);
+          }
+        });
+      });
+
+      if (groups.ATT.length) lines.push(`ATAK: ${groups.ATT.join(", ")}`);
+      if (groups.MID.length) lines.push(`POMOC: ${groups.MID.join(", ")}`);
+      if (groups.DEF.length) lines.push(`OBRONA: ${groups.DEF.join(", ")}`);
+      if (groups.GK.length) lines.push(`BRAMKARZ: ${groups.GK.join(", ")}`);
+
+      const text = lines.join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("Skopiowano skład do schowka! 📋"))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Skopiowano skład do schowka! 📋");
+      } catch (e) {
+        showToast("Nie udało się skopiować 😢");
+      }
+      document.body.removeChild(ta);
+    }
+
+    renderPitch();
+   fetch("./prices.json", { cache: "no-store" })
+  .then(r => (r.ok ? r.json() : null))
+  .then(data => {
+    if (!data || !data.prices) return;
+    let current = {};
+    try { current = JSON.parse(localStorage.getItem("fc27_prices")) || {}; } catch (e) {}
+    const merged = { ...current, ...data.prices };
+    localStorage.setItem("fc27_prices", JSON.stringify(merged));
+    if (typeof cards !== "undefined") {
+      cards.forEach(c => { if (merged[c.name] !== undefined) c.price = merged[c.name]; });
+    }
+    if (typeof savedPrices !== "undefined") savedPrices = merged;
+    if (typeof render === "function") render();
+    if (typeof renderPitch === "function") renderPitch();
+    if (typeof renderPlayers === "function") renderPlayers();
+  })
+  .catch(() => {});
+  </script>
+
+</body>
+</html>
